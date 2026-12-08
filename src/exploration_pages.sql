@@ -22,4 +22,3 @@ ORDER BY tranche, VisitorType;
 
 -- Tranches retenues : 0-10 (4173 visites), 11-30 (4251), 31-60 (2229), 61+ (1677)
 -- Choix : bornes proches des quartiles, chaque tranche contient au moins 1600 visites.
--- Attention : seulement 64 nouveaux visiteurs dans la tranche 61+.
