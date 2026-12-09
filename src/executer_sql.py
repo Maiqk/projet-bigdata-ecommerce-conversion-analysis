@@ -1,6 +1,7 @@
 # Exécuter un fichier SQL DuckDB sur Onyxia avec accès au stockage S3.
-# Utilisation : python src/executer_sql.py src/analyse.sql
+# Lancer avec : python src/executer_sql.py src/analyse.sql
 import os
+import re
 import subprocess
 import sys
 
@@ -8,11 +9,15 @@ import duckdb
 
 fichier_sql = sys.argv[1]
 
-# Afficher le namespace, la date et le fichier exécuté pour les preuves.
+# Lire le namespace et en déduire le bucket de l'utilisateur.
 namespace = open("/var/run/secrets/kubernetes.io/serviceaccount/namespace").read().strip()
+bucket = os.environ.get("BUCKET", namespace)
+
+# Afficher le namespace, la date, le fichier et le bucket pour les preuves.
 print("Namespace :", namespace)
 print(subprocess.run(["date"], capture_output=True, text=True).stdout.strip())
 print("Fichier exécuté :", fichier_sql)
+print("Bucket utilisé :", bucket)
 
 # Connecter DuckDB au S3 d'Onyxia avec les identifiants fournis par le service.
 con = duckdb.connect()
@@ -28,8 +33,13 @@ con.execute(
     )
 )
 
+# Remplacer le bucket écrit dans le fichier SQL par celui de l'utilisateur.
+# Permettre ainsi à chacun de reproduire le pipeline dans son propre bucket.
+contenu = open(fichier_sql, encoding="utf-8").read()
+contenu = re.sub(r"s3://user-[a-z0-9-]+/", "s3://" + bucket + "/", contenu)
+
 # Exécuter chaque requête du fichier et afficher les résultats.
-for requete in open(fichier_sql, encoding="utf-8").read().split(";"):
+for requete in contenu.split(";"):
     lignes = [l for l in requete.splitlines() if l.strip() and not l.strip().startswith("--")]
     if not lignes:
         continue
