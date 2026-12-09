@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import duckdb
 
@@ -38,11 +39,15 @@ con.execute(
 contenu = open(fichier_sql, encoding="utf-8").read()
 contenu = re.sub(r"s3://user-[a-z0-9-]+/", "s3://" + bucket + "/", contenu)
 
-# Exécuter chaque requête du fichier et afficher les résultats.
+# Exécuter chaque requête du fichier.
+# Afficher seulement les résultats des SELECT et leur durée d'exécution.
 for requete in contenu.split(";"):
     lignes = [l for l in requete.splitlines() if l.strip() and not l.strip().startswith("--")]
     if not lignes:
         continue
-    resultat = con.sql(requete)
-    if resultat is not None:
-        print(resultat)
+    if lignes[0].strip().upper().startswith("SELECT"):
+        debut = time.perf_counter()
+        print(con.sql(requete))
+        print("Durée : {:.0f} ms".format((time.perf_counter() - debut) * 1000))
+    else:
+        con.execute(requete)
